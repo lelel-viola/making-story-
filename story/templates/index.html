@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>故事接龙</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <!-- 关键样式：即使外部 CSS 未加载也保证只显示当前阶段 -->
+  <style>
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-join-code="{{ join_code }}">
+  <div id="status-bar" class="status-bar warn">正在连接服务器...</div>
+
+  <div class="container">
+    <header>
+      <div id="room-code-badge" class="room-code-badge hidden">
+        房间号 <strong id="header-room-code">------</strong>
+      </div>
+      <h1>故事接龙</h1>
+      <p class="subtitle">一起创造属于你们的故事</p>
+    </header>
+
+    <!-- 邀请链接进入：只需填昵称 -->
+    <section id="screen-invite-join" class="screen">
+      <div class="card">
+        <h2>加入朋友的房间</h2>
+        <div class="room-code-box invite-code-box">
+          <span class="hint" style="margin:0 0 8px">房间号</span>
+          <strong id="invite-room-code">------</strong>
+        </div>
+        <p class="hint invite-tip">房间号已自动填写，输入昵称即可进入</p>
+        <label for="input-name-invite">你的昵称</label>
+        <input type="text" id="input-name-invite" placeholder="输入昵称，例如：小明" maxlength="12" autocomplete="nickname">
+        <button type="button" id="btn-join-invite" class="btn primary">进入房间</button>
+        <p class="hint join-hint">中途退出？用<strong>相同昵称</strong>再次打开此链接可重新加入</p>
+      </div>
+    </section>
+
+    <!-- 入口界面 -->
+    <section id="screen-entry" class="screen">
+      <div class="card entry-name-card">
+        <label for="input-name">你的昵称</label>
+        <input type="text" id="input-name" placeholder="输入昵称，例如：小明" maxlength="12" autocomplete="nickname">
+      </div>
+
+      <div class="divider">选择创建或加入房间</div>
+
+      <div class="entry-actions">
+        <div class="card">
+          <h3>创建房间（房主）</h3>
+          <label for="select-players">参与人数</label>
+          <select id="select-players">
+            <option value="2">2 人</option>
+            <option value="3">3 人</option>
+            <option value="4" selected>4 人</option>
+            <option value="5">5 人</option>
+            <option value="6">6 人</option>
+            <option value="7">7 人</option>
+            <option value="8">8 人</option>
+          </select>
+          <label for="select-word-pack">词库类型</label>
+          <select id="select-word-pack">
+            <option value="classic" selected>经典款 · 正经词库</option>
+            <option value="wild">狂野款 · 不正经词库</option>
+          </select>
+          <button type="button" id="btn-create" class="btn primary">创建房间</button>
+        </div>
+
+        <div class="card">
+          <h3>加入房间</h3>
+          <label for="input-code">房间号</label>
+          <input type="text" id="input-code" placeholder="输入 6 位房间号" maxlength="6" autocomplete="off" style="text-transform:uppercase">
+          <p class="hint join-hint">中途退出？用<strong>相同昵称</strong>和房间号/链接可重新加入</p>
+          <button type="button" id="btn-join" class="btn secondary">加入房间</button>
+        </div>
+      </div>
+
+      <p id="entry-error" class="error hidden"></p>
+    </section>
+
+    <!-- 等待大厅 -->
+    <section id="screen-lobby" class="screen">
+      <div class="card">
+        <h2>等待大厅</h2>
+        <div class="room-code-box">
+          <span class="hint" style="margin:0 0 8px">房间号</span>
+          <strong id="lobby-code">------</strong>
+        </div>
+        <button type="button" id="btn-copy-code" class="btn secondary copy-btn">复制房间号</button>
+        <button type="button" id="btn-copy-link" class="btn secondary copy-btn">复制邀请链接</button>
+        <p class="hint">把房间号或邀请链接发给朋友，等人到齐后由房主开始游戏</p>
+        <p id="lobby-word-pack" class="room-pack-tag"></p>
+
+        <div class="player-list-header">
+          <span>玩家列表</span>
+          <span id="lobby-count">0/4</span>
+        </div>
+        <ul id="lobby-players" class="player-list"></ul>
+
+        <button type="button" id="btn-start" class="btn primary hidden">开始游戏</button>
+        <p id="lobby-wait" class="hint">等待房主开始...</p>
+      </div>
+    </section>
+
+    <!-- 设定主角阶段 -->
+    <section id="screen-setup" class="screen">
+      <div class="card">
+        <h2>设定主角</h2>
+        <p id="setup-assign" class="assign-text"></p>
+        <div id="setup-input-area" class="hidden">
+          <label for="input-protagonist-name">主角姓名</label>
+          <input type="text" id="input-protagonist-name" placeholder="输入主角姓名" maxlength="10">
+          <label for="input-protagonist-age">主角年龄</label>
+          <input type="number" id="input-protagonist-age" placeholder="输入年龄" min="1" max="120">
+          <label for="input-protagonist-notes">主角备注</label>
+          <textarea id="input-protagonist-notes" class="hint-placeholder" placeholder="性别，种族，身高，无所不能..." rows="2" maxlength="100"></textarea>
+          <button type="button" id="btn-set-protagonist" class="btn primary">确定</button>
+        </div>
+        <div id="setup-wait" class="wait-area">
+          <div class="spinner"></div>
+          <p>等待 <strong id="setup-player-name"></strong> 设定主角...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 游戏阶段 -->
+    <section id="screen-game" class="screen">
+      <div class="game-header card">
+        <div class="game-header-top">
+          <span class="game-room-code">房间 <strong id="game-room-code"></strong></span>
+          <div class="round-info">
+            第 <strong id="game-round">1</strong> / <strong id="game-total-rounds">5</strong> 轮
+          </div>
+        </div>
+        <div class="protagonist-info">
+          主角：<strong id="game-protagonist"></strong>
+          （<span id="game-age"></span> 岁）
+          <span id="game-protagonist-notes" class="protagonist-notes hidden"></span>
+        </div>
+        <div id="last-round-banner" class="last-round-banner hidden">最后一轮！</div>
+        <div id="host-round-controls" class="host-round-controls hidden">
+          <button type="button" id="btn-end-round-early" class="btn secondary compact-btn">提前结束回合</button>
+          <button type="button" id="btn-extend-round" class="btn secondary compact-btn">延长回合</button>
+        </div>
+      </div>
+
+      <div class="game-layout">
+        <div class="story-panel card">
+          <h3>故事进展</h3>
+          <div id="story-content" class="story-content">
+            <p class="empty-story">故事尚未开始...</p>
+          </div>
+        </div>
+
+        <div class="turn-panel card">
+          <div id="turn-info" class="turn-info">
+            <p>当前轮到：<strong id="turn-player"></strong></p>
+            <p>需要使用的词：<span id="turn-word" class="word-tag"></span></p>
+          </div>
+          <div id="turn-input-area" class="hidden">
+            <div id="word-picker" class="word-picker">
+              <p class="word-picker-hint">选择一个词造句（还可再抽 <strong id="rerolls-left">2</strong> 次）</p>
+              <div id="word-options" class="word-options"></div>
+              <button type="button" id="btn-reroll" class="btn secondary compact-btn">再抽一次</button>
+            </div>
+            <textarea id="input-sentence" placeholder="用选中的词造一个句子，续写故事..." rows="3" maxlength="200"></textarea>
+            <button type="button" id="btn-submit" class="btn primary">提交造句</button>
+
+            <div class="optional-card-section">
+              <label class="toggle-label">
+                <input type="checkbox" id="toggle-add-card">
+                本轮顺便添加人物卡（可选）
+              </label>
+              <div id="turn-card-form" class="hidden">
+                <input type="text" id="turn-card-name" placeholder="角色姓名" maxlength="10">
+                <input type="number" id="turn-card-age" placeholder="年龄（可选）" min="1" max="120">
+                <textarea id="turn-card-notes" placeholder="备注（可选）" rows="2" maxlength="100"></textarea>
+                <button type="button" id="btn-add-turn-card" class="btn secondary">添加人物卡</button>
+              </div>
+            </div>
+          </div>
+          <div id="turn-wait" class="wait-area">
+            <div class="spinner"></div>
+            <p>等待 <strong id="wait-player"></strong> 造句...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card character-cards-panel">
+        <div class="panel-header">
+          <h3>人物卡</h3>
+          <button type="button" id="btn-new-card" class="btn secondary compact-btn">+ 新建</button>
+        </div>
+        <div id="character-cards-list" class="character-cards-list">
+          <p class="empty-story">暂无人物卡，可在自己的回合或点击「新建」添加</p>
+        </div>
+        <div id="card-editor" class="card-editor hidden">
+          <input type="hidden" id="edit-card-id">
+          <label for="edit-card-name">姓名</label>
+          <input type="text" id="edit-card-name" placeholder="角色姓名" maxlength="10">
+          <label for="edit-card-age">年龄</label>
+          <input type="number" id="edit-card-age" placeholder="可选" min="1" max="120">
+          <label for="edit-card-notes">备注</label>
+          <textarea id="edit-card-notes" placeholder="可选" rows="2" maxlength="100"></textarea>
+          <div class="editor-actions">
+            <button type="button" id="btn-save-card" class="btn primary compact-btn">保存</button>
+            <button type="button" id="btn-cancel-card" class="btn secondary compact-btn">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <ul id="game-players" class="player-list compact"></ul>
+    </section>
+
+    <!-- 结束界面 -->
+    <section id="screen-finished" class="screen">
+      <div class="card">
+        <h2 class="finished-title">故事完结</h2>
+        <div class="protagonist-info finished">
+          主角：<strong id="finish-protagonist"></strong>
+        </div>
+        <div id="finish-story" class="story-content full"></div>
+        <button type="button" id="btn-replay" class="btn primary hidden">再来一把</button>
+        <p id="finish-wait" class="hint">等待房主决定是否再来一把...</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- 发言区：进入房间后始终可用 -->
+  <aside id="chat-panel" class="chat-panel hidden">
+    <div class="chat-panel-inner card">
+      <h3>发言区</h3>
+      <div id="chat-messages" class="chat-messages">
+        <p class="empty-story">暂无发言，随便聊聊吧</p>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="input-chat" placeholder="输入发言..." maxlength="200" autocomplete="off">
+        <button type="button" id="btn-send-chat" class="btn primary compact-btn">发送</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="word-confirm-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content card">
+      <p class="modal-text">真的用到这个词了吗？确定提交吗？</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-confirm-submit" class="btn primary compact-btn">确定</button>
+        <button type="button" id="btn-cancel-submit" class="btn secondary compact-btn">不确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/socket.io.min.js"></script>
+  <script src="/static/js/game.js"></script>
+</body>
+</html>
